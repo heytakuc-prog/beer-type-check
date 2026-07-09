@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BEER TYPE CHECK</title>
+  <style>
+    :root {
+      --ink: #211b16;
+      --muted: #75695d;
+      --paper: #efe4c8;
+      --panel: #fff9e8;
+      --line: #d7c69f;
+      --accent: #c9413a;
+      --shadow: 0 18px 46px rgba(33, 27, 22, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Yu Gothic", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+      background:
+        linear-gradient(90deg, rgba(33, 27, 22, 0.045) 1px, transparent 1px),
+        linear-gradient(rgba(33, 27, 22, 0.045) 1px, transparent 1px),
+        linear-gradient(140deg, #e9d8ad 0%, #fff5dc 45%, #d8e2d3 100%);
+      background-size: 24px 24px, 24px 24px, auto;
+    }
+
+    button { font: inherit; cursor: pointer; border: 0; }
+
+    .page {
+      width: min(100%, 1080px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: 8px;
+      color: #fff5dc;
+      background: #251f19;
+      box-shadow: 0 10px 26px rgba(33, 27, 22, 0.16);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(320px, 1.05fr);
+      gap: 24px;
+      align-items: center;
+      min-height: calc(100vh - 58px);
+      padding: 22px 0 30px;
+    }
+
+    .hero-art,
+    .result-art {
+      display: block;
+      width: 100%;
+      border: 3px solid rgba(33, 27, 22, 0.18);
+      border-radius: 8px;
+      background: #eadbb8;
+      box-shadow: var(--shadow);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 5px 10px;
+      border: 2px solid #251f19;
+      border-radius: 8px;
+      background: #f2c75a;
+      color: #251f19;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    h1 {
+      margin: 18px 0 12px;
+      font-family: Impact, "Arial Black", "Yu Gothic", sans-serif;
+      font-size: clamp(50px, 10vw, 108px);
+      line-height: 0.92;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 0;
+      color: #51463b;
+      font-size: clamp(17px, 2.3vw, 23px);
+      line-height: 1.7;
+      font-weight: 900;
+    }
+
+    .mode {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 20px 0 0;
+      padding: 5px;
+      border: 2px solid rgba(33, 27, 22, 0.14);
+      border-radius: 8px;
+      background: rgba(255, 249, 232, 0.72);
+    }
+
+    .mode button {
+      min-height: 42px;
+      border-radius: 6px;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 900;
+    }
+
+    .mode button.active {
+      color: #fff5dc;
+      background: #251f19;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .primary,
+    .secondary,
+    .ghost {
+      min-height: 46px;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-weight: 900;
+    }
+
+    .primary {
+      color: #fff5dc;
+      background: #251f19;
+      box-shadow: 0 12px 22px rgba(33, 27, 22, 0.18);
+    }
+
+    .secondary {
+      color: #251f19;
+      border: 2px solid #251f19;
+      background: #f2c75a;
+    }
+
+    .ghost {
+      color: #251f19;
+      border: 2px solid rgba(33, 27, 22, 0.2);
+      background: rgba(255, 249, 232, 0.72);
+    }
+
+    .quiz-card,
+    .result-card {
+      max-width: 760px;
+      margin: 28px auto;
+      padding: 18px;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 249, 232, 0.95);
+      box-shadow: var(--shadow);
+    }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .meter {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: #dfd0ad;
+      overflow: hidden;
+    }
+
+    .meter span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .question-title {
+      min-height: 96px;
+      margin: 0 0 16px;
+      font-size: clamp(24px, 4vw, 34px);
+      line-height: 1.35;
+      font-weight: 900;
+    }
+
+    .answers {
+      display: grid;
+      gap: 10px;
+    }
+
+    .answer {
+      display: block;
+      align-items: center;
+      min-height: 64px;
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid rgba(33, 27, 22, 0.14);
+      border-radius: 8px;
+      color: var(--ink);
+      background: #fffdf4;
+      text-align: left;
+      font-weight: 900;
+    }
+
+    .answer:hover {
+      border-color: var(--accent);
+      background: #fff8df;
+    }
+
+    .result-card {
+      max-width: 920px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.92fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: center;
+    }
+
+    .result-detail h2 {
+      margin: 12px 0 8px;
+      font-size: clamp(29px, 5vw, 52px);
+      line-height: 1;
+      font-family: Impact, "Arial Black", "Yu Gothic", sans-serif;
+      letter-spacing: 0;
+    }
+
+    .result-detail h3 {
+      margin: 0 0 14px;
+      color: var(--accent);
+      font-size: 25px;
+    }
+
+    .result-detail p {
+      margin: 0;
+      color: #51463b;
+      line-height: 1.8;
+      font-weight: 800;
+    }
+
+    .tendency-panel {
+      margin-top: 14px;
+      padding: 14px;
+      border: 2px solid rgba(33, 27, 22, 0.14);
+      border-radius: 8px;
+      background: #fffdf4;
+    }
+
+    .tendency-panel h4 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+
+    .chart-wrap {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    #tendencyChart {
+      width: 190px;
+      height: 190px;
+      aspect-ratio: 1;
+    }
+
+    .score-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: 112px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .score-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #e2d4b4;
+      overflow: hidden;
+    }
+
+    .score-track span {
+      display: block;
+      width: var(--value);
+      height: 100%;
+      background: var(--score-color);
+    }
+
+    .note {
+      margin-top: 14px;
+      padding: 12px;
+      border-left: 5px solid var(--accent);
+      border-radius: 8px;
+      background: #fffdf4;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.7;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: none;
+      width: min(calc(100% - 32px), 430px);
+      padding: 12px 14px;
+      border-radius: 8px;
+      color: #fff5dc;
+      background: #251f19;
+      text-align: center;
+      font-weight: 900;
+      box-shadow: var(--shadow);
+    }
+
+    .toast.show { display: block; }
+
+    @media (max-width: 820px) {
+      .hero,
+      .result-grid {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .page { padding: 10px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .hero { gap: 16px; padding: 16px 0 24px; }
+      h1 { font-size: 48px; }
+      .lead { font-size: 16px; line-height: 1.62; }
+      .mode { grid-template-columns: 1fr; }
+      .question-title { min-height: 118px; }
+      .chart-wrap { grid-template-columns: 1fr; }
+      #tendencyChart { margin: 0 auto; }
+      .actions > button { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <span>松戸クラフトビールフェス</span>
+      <span>BEER TYPE CHECK</span>
+    </header>
+
+    <section id="homeScreen" class="screen active">
+      <div class="hero">
+        <div>
+          <span class="badge">18問でわかる、あなたのビールスタイル。</span>
+          <h1>BEER<br>TYPE<br>CHECK</h1>
+          <p class="lead">10問の複合傾向診断と8問のタイプ強度診断で、あなたのビールスタイルを分析。結果画像と4タイプ傾向グラフを縦型画像で保存できます。</p>
+          <div class="actions">
+            <button id="startQuiz" class="primary" type="button">診断する</button>
+          </div>
+        </div>
+        <img class="hero-art" src="./assets/diagnosis-all.png" alt="BEER TYPE CHECK 4タイプのメインビジュアル">
+      </div>
+    </section>
+
+    <section id="quizScreen" class="screen">
+      <div class="quiz-card">
+        <div class="progress-row">
+          <span id="progressLabel">Q1 / 18</span>
+          <div class="meter" aria-hidden="true"><span id="progressMeter"></span></div>
+        </div>
+        <h2 id="questionTitle" class="question-title"></h2>
+        <div id="answers" class="answers"></div>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="screen">
+      <article class="result-card">
+        <div class="result-grid">
+          <img id="resultImage" class="result-art" alt="">
+          <div class="result-detail">
+            <span id="resultBadge" class="badge">診断結果</span>
+            <h2 id="resultEnglish"></h2>
+            <h3 id="resultJapanese"></h3>
+            <p id="resultDescription"></p>
+            <div class="tendency-panel">
+              <h4>4タイプ傾向グラフ</h4>
+              <div class="chart-wrap">
+                <canvas id="tendencyChart" width="380" height="380" aria-label="4タイプ傾向グラフ"></canvas>
+                <div id="scoreList" class="score-list"></div>
+              </div>
+            </div>
+            <div id="resultNote" class="note"></div>
+            <div class="actions">
+              <button id="downloadResult" class="primary" type="button">結果画像を保存</button>
+              <button id="restart" class="ghost" type="button">もう一度診断する</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TYPE_ORDER = ["hero", "craftsman", "boss", "professor"];
+    const SCORE_VALUES = [3, 2, 1, 0.5];
+
+    const TYPES = {
+      hero: {
+        english: "BEER HERO",
+        japanese: "ビール勇者",
+        catch: "まだ見ぬ味に、いざ出陣！",
+        desc: "新しいビールとの出会いが好きなタイプ。限定ビール、新作、個性的なスタイルなど、まだ飲んだことのない一杯に惹かれる。",
+        color: "#c9413a",
+        image: "./assets/beer-hero.png"
+      },
+      craftsman: {
+        english: "BEER CRAFTSMAN",
+        japanese: "ビール職人",
+        catch: "うまさは、丁寧につくられる。",
+        desc: "品質や完成度を大切にするタイプ。派手さや珍しさだけではなく、バランスが良く、丁寧につくられたビールを好む。",
+        color: "#397a52",
+        image: "./assets/beer-craftsman.png"
+      },
+      boss: {
+        english: "BEER BOSS",
+        japanese: "ビール番長",
+        catch: "乾杯こそ、最高のコミュニケーション。",
+        desc: "ビールを通じた人との交流を楽しむタイプ。誰と飲むか、どこで飲むか、その場の盛り上がりを大切にする。",
+        color: "#d39a1d",
+        image: "./assets/beer-boss.png"
+      },
+      professor: {
+        english: "BEER PROFESSOR",
+        japanese: "ビール博士",
+        catch: "知れば知るほど、もっとおいしい。",
+        desc: "ビールを深く知ることを楽しむタイプ。原料、ホップ、酵母、製法、ブルワリーの背景など、一杯の裏側にある物語まで楽しむ。",
+        color: "#2d6fa3",
+        image: "./assets/beer-professor.png"
+      }
+    };
+
+    const AXIS_LABELS = {
+      hero: "HERO｜冒険力",
+      craftsman: "CRAFTSMAN｜こだわり力",
+      boss: "BOSS｜乾杯力",
+      professor: "PROFESSOR｜探究力"
+    };
+
+    const SHORT_AXIS_LABELS = {
+      hero: "BH",
+      craftsman: "BC",
+      boss: "BB",
+      professor: "BP"
+    };
+
+    const QUESTIONS = [
+      ["自分がゲームの世界で戦うなら、作戦は？", ["ガンガンいこうぜ", "いのちだいじに", "いろいろやろうぜ", "めいれいさせろ"]],
+      ["無人島に1つだけ持っていくなら？", ["武器", "食料", "地図", "ペット"]],
+      ["桃太郎の世界に入った。あなたの役割は？", ["桃太郎", "鬼", "桃", "おじいさん"]],
+      ["休日、どこか1か所に行くなら？", ["遊園地", "スーパー", "博物館", "自宅。今日は出ない。"]],
+      ["1つだけスーパーパワーを手に入れるなら？", ["空を飛べる", "人の考えていることが分かる", "未来が少し見える", "好きな姿に変身できる"]],
+      ["あなたの恋愛傾向に一番近いのは？", ["ずっと一途", "惚れっぽい", "受け身がち", "私はモテる側です"]],
+      ["宝くじで100万円当たった。最初に何をする？", ["すぐ旅行の予約をする", "欲しかった良いものを買う", "友達を集めて盛大に使う", "とりあえず使い道を考える"]],
+      ["突然3連休ができた！", ["今から行ける旅行先を探す", "気になっていたことをじっくりやる", "誰が暇か連絡する", "特に予定を立てず、その日の気分で決める"]],
+      ["映画の主人公になるなら？", ["世界を救うヒーロー", "何かを極める職人", "仲間をまとめるリーダー", "謎を解く探偵"]],
+      ["知らない街で道に迷った。どうする？", ["とりあえず歩いてみる", "来た道を戻る", "近くの人に聞く", "地図をじっくり確認する"]],
+      ["飲食店で注文したものがなかなか来ない。", ["まあ、そのうち来るだろう", "周りの状況を確認する", "店員さんに聞いてみる", "一緒にいる人と話しているから気にならない"]],
+      ["宇宙人が突然目の前に現れた！", ["とりあえず近づいてみる", "安全な距離から様子を見る", "一緒に写真を撮る", "どこから来たのか質問する"]],
+      ["友達の誕生日を祝うなら？", ["サプライズを仕掛ける", "本当に欲しそうなものを選ぶ", "みんなを集めてパーティーする", "その人にまつわる特別なものを探す"]],
+      ["タイムマシンを1回だけ使えるなら？", ["恐竜の時代に行く", "一番楽しかった日に戻る", "未来の自分を見に行く", "歴史的な瞬間を見に行く"]],
+      ["4人でカラオケに行きました。あなたは？", ["1曲目から歌う", "得意な曲が来るまで待つ", "みんなが盛り上がる曲を入れる", "他の人の選曲を見て楽しむ"]],
+      ["怪しい扉があります。「絶対に開けるな」と書いてある。", ["もちろん開ける", "まず周辺を調べる", "誰かと一緒なら開ける", "開けない。書いてあるんだから。"]],
+      ["1日だけ別の仕事を体験できるなら？", ["冒険家", "寿司職人", "ラジオDJ", "考古学者"]],
+      ["世界が明日終わるとしたら、今夜どうする？", ["今までやったことがないことをする", "一番好きなものを食べる", "大切な人たちと集まる", "なぜ世界が終わるのか知りたい"]]
+    ];
+
+    const SCORE_ORDERS = [
+      [["hero","boss","professor","craftsman"],["craftsman","professor","boss","hero"],["boss","hero","professor","craftsman"],["professor","craftsman","boss","hero"]],
+      [["hero","craftsman","boss","professor"],["craftsman","boss","professor","hero"],["professor","hero","craftsman","boss"],["boss","craftsman","hero","professor"]],
+      [["hero","boss","craftsman","professor"],["hero","boss","professor","craftsman"],["boss","professor","hero","craftsman"],["professor","craftsman","boss","hero"]],
+      [["hero","boss","professor","craftsman"],["craftsman","boss","professor","hero"],["professor","craftsman","hero","boss"],["craftsman","professor","boss","hero"]],
+      [["hero","boss","professor","craftsman"],["professor","boss","craftsman","hero"],["professor","craftsman","hero","boss"],["hero","boss","professor","craftsman"]],
+      [["craftsman","boss","professor","hero"],["hero","boss","professor","craftsman"],["craftsman","professor","boss","hero"],["boss","hero","professor","craftsman"]],
+      [["hero","boss","professor","craftsman"],["craftsman","professor","hero","boss"],["boss","hero","craftsman","professor"],["professor","craftsman","boss","hero"]],
+      [["hero","professor","boss","craftsman"],["craftsman","professor","hero","boss"],["boss","hero","craftsman","professor"],["professor","hero","boss","craftsman"]],
+      [["hero","boss","professor","craftsman"],["craftsman","professor","hero","boss"],["boss","hero","craftsman","professor"],["professor","craftsman","hero","boss"]],
+      [["hero","professor","boss","craftsman"],["craftsman","professor","boss","hero"],["boss","hero","professor","craftsman"],["professor","craftsman","hero","boss"]],
+      [["craftsman","boss","hero","professor"],["professor","craftsman","boss","hero"],["boss","craftsman","hero","professor"],["boss","craftsman","professor","hero"]],
+      [["hero","professor","boss","craftsman"],["craftsman","professor","boss","hero"],["boss","hero","professor","craftsman"],["professor","hero","craftsman","boss"]],
+      [["hero","boss","professor","craftsman"],["craftsman","professor","boss","hero"],["boss","hero","craftsman","professor"],["professor","craftsman","boss","hero"]],
+      [["hero","professor","boss","craftsman"],["craftsman","boss","professor","hero"],["professor","hero","boss","craftsman"],["professor","craftsman","hero","boss"]],
+      [["hero","boss","craftsman","professor"],["craftsman","professor","boss","hero"],["boss","hero","craftsman","professor"],["professor","craftsman","boss","hero"]],
+      [["hero","professor","boss","craftsman"],["professor","craftsman","hero","boss"],["boss","hero","craftsman","professor"],["craftsman","professor","boss","hero"]],
+      [["hero","professor","boss","craftsman"],["craftsman","professor","boss","hero"],["boss","hero","craftsman","professor"],["professor","craftsman","hero","boss"]],
+      [["hero","boss","professor","craftsman"],["craftsman","boss","professor","hero"],["boss","craftsman","hero","professor"],["professor","craftsman","hero","boss"]]
+    ];
+
+    const state = {
+      step: 0,
+      answers: [],
+      resultType: "hero",
+      resultScores: { hero: 0, craftsman: 0, boss: 0, professor: 0 },
+      resultValues: { hero: 0, craftsman: 0, boss: 0, professor: 0 }
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const els = {
+      homeScreen: $("#homeScreen"),
+      quizScreen: $("#quizScreen"),
+      resultScreen: $("#resultScreen"),
+      startQuiz: $("#startQuiz"),
+      progressLabel: $("#progressLabel"),
+      progressMeter: $("#progressMeter"),
+      questionTitle: $("#questionTitle"),
+      answers: $("#answers"),
+      resultBadge: $("#resultBadge"),
+      resultImage: $("#resultImage"),
+      resultEnglish: $("#resultEnglish"),
+      resultJapanese: $("#resultJapanese"),
+      resultDescription: $("#resultDescription"),
+      tendencyChart: $("#tendencyChart"),
+      scoreList: $("#scoreList"),
+      resultNote: $("#resultNote"),
+      downloadResult: $("#downloadResult"),
+      restart: $("#restart"),
+      toast: $("#toast")
+    };
+
+    function showScreen(screen) {
+      [els.homeScreen, els.quizScreen, els.resultScreen].forEach(el => el.classList.remove("active"));
+      screen.classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function startQuiz() {
+      state.step = 0;
+      state.answers = [];
+      state.resultScores = { hero: 0, craftsman: 0, boss: 0, professor: 0 };
+      state.resultValues = { hero: 0, craftsman: 0, boss: 0, professor: 0 };
+      renderQuestion();
+      showScreen(els.quizScreen);
+    }
+
+    function renderQuestion() {
+      const [text, options] = QUESTIONS[state.step];
+      els.progressLabel.textContent = `Q${state.step + 1} / ${QUESTIONS.length}`;
+      els.progressMeter.style.width = `${(state.step / QUESTIONS.length) * 100}%`;
+      els.questionTitle.textContent = text;
+      els.answers.innerHTML = options.map((option, index) => {
+        return `<button class="answer" type="button" data-answer="${index}">
+          <span>${option}</span>
+        </button>`;
+      }).join("");
+    }
+
+    function answerQuestion(index) {
+      state.answers.push(Number(index));
+      state.step += 1;
+      if (state.step >= QUESTIONS.length) {
+        els.progressMeter.style.width = "100%";
+        const result = calculateResult(state.answers);
+        renderResult(result);
+        showScreen(els.resultScreen);
+        return;
+      }
+      renderQuestion();
+    }
+
+    function calculateResult(answers) {
+      const scores = { hero: 0, craftsman: 0, boss: 0, professor: 0 };
+      answers.forEach((answerIndex, questionIndex) => {
+        const order = SCORE_ORDERS[questionIndex][answerIndex];
+        order.forEach((type, rank) => {
+          scores[type] += SCORE_VALUES[rank];
+        });
+      });
+      const maxScore = QUESTIONS.length * SCORE_VALUES[0];
+      const values = Object.fromEntries(TYPE_ORDER.map(type => [type, Math.round((scores[type] / maxScore) * 100)]));
+      const mainType = TYPE_ORDER.slice().sort((a, b) => scores[b] - scores[a] || TYPE_ORDER.indexOf(a) - TYPE_ORDER.indexOf(b))[0];
+      return { mainType, scores, values };
+    }
+
+    function renderResult(result) {
+      const typeKey = result.mainType;
+      const type = TYPES[typeKey];
+      state.resultType = typeKey;
+      state.resultScores = result.scores;
+      state.resultValues = result.values;
+      document.documentElement.style.setProperty("--accent", type.color);
+      els.resultBadge.textContent = "診断結果";
+      els.resultImage.src = type.image;
+      els.resultImage.alt = `${type.english} ${type.japanese} 結果ビジュアル`;
+      els.resultEnglish.textContent = type.english;
+      els.resultJapanese.textContent = type.japanese;
+      els.resultDescription.textContent = `${type.catch} ${type.desc}`;
+      els.resultNote.textContent = "タイプ専用ビジュアルと4タイプ傾向グラフを、縦型の1枚画像として保存できます。";
+      renderScoreList(result.values);
+      drawRadar(els.tendencyChart, result.values);
+    }
+
+    function renderScoreList(values) {
+      els.scoreList.innerHTML = TYPE_ORDER.map(type => `
+        <div class="score-row" style="--score-color:${TYPES[type].color}; --value:${values[type]}%">
+          <span>${SHORT_AXIS_LABELS[type]}</span>
+          <div class="score-track"><span></span></div>
+          <span>${values[type]}</span>
+        </div>
+      `).join("");
+    }
+
+    function drawRadar(canvas, values, options = {}) {
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      const center = { x: width / 2, y: height / 2 };
+      const radius = options.radius || width * 0.32;
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.strokeStyle = options.gridColor || "rgba(33,27,22,0.18)";
+      ctx.fillStyle = options.textColor || "#51463b";
+      ctx.lineWidth = options.lineWidth || 2;
+      ctx.font = options.font || "900 22px Yu Gothic, sans-serif";
+      for (let ring = 1; ring <= 4; ring += 1) {
+        const r = radius * ring / 4;
+        ctx.beginPath();
+        TYPE_ORDER.forEach((type, index) => {
+          const point = radarPoint(center, r, index);
+          if (index === 0) ctx.moveTo(point.x, point.y);
+          else ctx.lineTo(point.x, point.y);
+        });
+        ctx.closePath();
+        ctx.stroke();
+      }
+      TYPE_ORDER.forEach((type, index) => {
+        const edge = radarPoint(center, radius, index);
+        ctx.beginPath();
+        ctx.moveTo(center.x, center.y);
+        ctx.lineTo(edge.x, edge.y);
+        ctx.stroke();
+        const labelPoint = radarPoint(center, radius + (options.labelOffset || 42), index);
+        ctx.textAlign = index === 1 ? "left" : index === 3 ? "right" : "center";
+        ctx.textBaseline = index === 0 ? "bottom" : index === 2 ? "top" : "middle";
+        ctx.fillText(SHORT_AXIS_LABELS[type], labelPoint.x, labelPoint.y);
+      });
+      ctx.beginPath();
+      TYPE_ORDER.forEach((type, index) => {
+        const point = radarPoint(center, radius * values[type] / 100, index);
+        if (index === 0) ctx.moveTo(point.x, point.y);
+        else ctx.lineTo(point.x, point.y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = options.fillColor || "rgba(201,65,58,0.22)";
+      ctx.strokeStyle = options.strokeColor || TYPES[state.resultType].color;
+      ctx.lineWidth = options.strokeWidth || 6;
+      ctx.fill();
+      ctx.stroke();
+      TYPE_ORDER.forEach((type, index) => {
+        const point = radarPoint(center, radius * values[type] / 100, index);
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, options.dotRadius || 7, 0, Math.PI * 2);
+        ctx.fillStyle = TYPES[type].color;
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function radarPoint(center, radius, index) {
+      const angle = -Math.PI / 2 + index * Math.PI / 2;
+      return {
+        x: center.x + Math.cos(angle) * radius,
+        y: center.y + Math.sin(angle) * radius
+      };
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function imageToCanvas(img) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1628;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#efe4c8";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, 1080, 1080);
+
+      drawRoundRect(ctx, 54, 1096, 972, 500, 24);
+      ctx.fillStyle = "#fff9e8";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(33,27,22,0.18)";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = "#251f19";
+      ctx.font = "900 36px Yu Gothic, sans-serif";
+      ctx.fillText("BEER TYPE CHECK", 96, 1164);
+      ctx.font = "900 58px Impact, Arial Black, sans-serif";
+      ctx.fillText(TYPES[state.resultType].english, 96, 1238);
+      ctx.font = "900 34px Yu Gothic, sans-serif";
+      ctx.fillText(TYPES[state.resultType].japanese, 96, 1288);
+      ctx.font = "900 30px Yu Gothic, sans-serif";
+      ctx.fillText("STYLE BALANCE", 96, 1350);
+
+      const radarCanvas = document.createElement("canvas");
+      radarCanvas.width = 440;
+      radarCanvas.height = 440;
+      drawRadar(radarCanvas, state.resultValues, {
+        radius: 118,
+        labelOffset: 36,
+        font: "900 22px Yu Gothic, sans-serif",
+        lineWidth: 3,
+        strokeWidth: 7,
+        dotRadius: 8,
+        fillColor: "rgba(201,65,58,0.16)"
+      });
+      ctx.drawImage(radarCanvas, 94, 1328, 292, 292);
+
+      TYPE_ORDER.forEach((type, index) => {
+        const x = 498;
+        const y = 1390 + index * 56;
+        ctx.fillStyle = TYPES[type].color;
+        ctx.fillRect(x, y - 21, 24, 24);
+        ctx.fillStyle = "#251f19";
+        ctx.font = "900 34px Yu Gothic, sans-serif";
+        ctx.fillText(`${SHORT_AXIS_LABELS[type]}  ${state.resultValues[type]}`, x + 34, y);
+      });
+      return canvas;
+    }
+
+    function downloadResult() {
+      const type = TYPES[state.resultType];
+      const img = new Image();
+      img.onload = () => {
+        const canvas = imageToCanvas(img);
+        const link = document.createElement("a");
+        link.download = `${type.english.toLowerCase().replaceAll(" ", "-")}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        showToast("縦型の結果画像を保存しました。");
+      };
+      img.onerror = () => showToast("画像の読み込みに失敗しました。");
+      img.src = type.image;
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => els.toast.classList.remove("show"), 2600);
+    }
+
+    els.startQuiz.addEventListener("click", startQuiz);
+    els.answers.addEventListener("click", event => {
+      const button = event.target.closest("[data-answer]");
+      if (button) answerQuestion(button.dataset.answer);
+    });
+    els.downloadResult.addEventListener("click", downloadResult);
+    els.restart.addEventListener("click", () => showScreen(els.homeScreen));
+  </script>
+</body>
+</html>
